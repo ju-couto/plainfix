@@ -40,7 +40,7 @@ test.describe("isolation of pasted code", () => {
     test(payload.name, async ({ page }) => {
       const watch = await watchForEscapes(page);
       await analyse(page, { html: payload.html, css: payload.css, mode: payload.mode ?? "fragment" });
-      await expect(page.getByRole("status")).toContainText("Done:");
+      await expect(page.getByTestId("status")).toContainText("Done.");
       await watch.assertNothingEscaped();
       const storage = await page.evaluate(() => localStorage.getItem("pwned"));
       expect(storage).toBeNull();
@@ -61,8 +61,8 @@ test.describe("isolation of pasted code", () => {
   test("lists what was removed before analysis", async ({ page }) => {
     await analyse(page, { html: `<script>1</script><button onclick="x()">Go</button>`, mode: "fragment" });
     const removed = page.getByTestId("removed");
-    await expect(removed).toContainText("script: 1");
-    await expect(removed).toContainText("event-handler: 1");
+    await expect(removed.locator('[data-removed-kind="script"]')).toContainText(": 1");
+    await expect(removed.locator('[data-removed-kind="event-handler"]')).toContainText(": 1");
   });
 });
 

@@ -54,6 +54,27 @@ Two more come from the author's undergraduate thesis, which compared a multi-ste
 - The page shell (identical in both versions) gained a `<title>` and `lang="pt-BR"` (the original said `lang="en"` for Portuguese content). The study ran axe-core on `<body>` only, so the shell was never part of the comparison; Plainfix checks the whole page, and without this change both versions would show a missing-title violation unrelated to the forms. The form markup is unchanged.
 - An icon loaded from an external icon CDN was replaced by an equivalent inline image, still without alt text, so the original problem is kept without loading anything from outside.
 
+## What to fix first
+
+Problems are ordered by **severity weight × number of affected elements**, with axe-core's impact as the severity (critical 4, serious 3, moderate 2, minor 1). Ties go to the more severe problem. The formula is shown on screen next to the list, and each problem shows its own calculation, so anyone can check the order by hand. No AI is involved in deciding what is a problem or how important it is.
+
+Best-practice rules (axe-core recommendations that are not WCAG success criteria) stay in the same list but are labelled as such.
+
+## Two layers per problem
+
+1. Who is affected and what happens to them, in plain language, for anyone on the team.
+2. Collapsed by default: the axe-core rule, how to fix it with a before/after example, the affected elements with axe-core's own message, a button that selects the element in the editor, and the link to axe-core's documentation.
+
+The plain-language text is written by hand in English and Portuguese for 26 common rules, including every rule the examples trigger. Other rules show axe-core's own description and documentation link.
+
+## Before and after
+
+The first analysis of a piece of code is the baseline; every later "Check again" is compared with it. Problems are matched by axe-core rule, not by element: element selectors change as soon as the code is edited (one wrapper shifts every position-based selector), so element matching would report fixed problems as new. Each rule is shown as resolved, still there (with element counts before → after) or new. Loading an example, changing the mode or choosing "use this result as the new starting point" resets the baseline.
+
+## Languages and axe-core
+
+axe-core always runs in English. Its translations are templates compiled with `eval`, which the sandbox's CSP forbids, and allowing `unsafe-eval` there would weaken the main security barrier. Instead, the interface shows rule names and descriptions from axe-core's Portuguese locale file (plain text, nothing evaluated). axe-core's per-element technical message stays in English and is labelled as such.
+
 ## Out of scope for now
 
 - **Analysis by URL** (possible next step). Fetching a live page needs a server or proxy to get around cross-origin rules, which adds cost, abuse risk (the server could be used to fetch arbitrary URLs) and privacy questions. It also brings JavaScript-rendered pages, which Plainfix does not execute. Pasting code covers the main audience first.

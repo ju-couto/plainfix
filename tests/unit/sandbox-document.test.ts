@@ -3,7 +3,7 @@ import { disabledRules, notEvaluatedRules } from "@/lib/analysis/rules";
 import { axeRunOptions, buildSandboxDocument, contentSecurityPolicy, escapeInlineScript } from "@/lib/analysis/sandbox-document";
 import { sanitizeInput } from "@/lib/analysis/sanitize";
 
-const config = { runId: "run1", parentOrigin: "http://localhost:3000", disabledRules: [], locale: null };
+const config = { runId: "run1", parentOrigin: "http://localhost:3000", disabledRules: [] };
 
 function build(html: string, css = "", mode: "fragment" | "page" = "fragment") {
   return buildSandboxDocument(sanitizeInput({ html, css, mode }), {

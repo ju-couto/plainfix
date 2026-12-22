@@ -46,12 +46,17 @@ export async function analyse(page: Page, input: { html: string; css?: string; m
   await page.getByLabel(input.mode === "page" ? "A complete page" : "A piece of a page").check();
   await page.getByLabel("HTML", { exact: true }).fill(input.html);
   await page.getByLabel("CSS (optional)").fill(input.css ?? "");
-  await page.getByRole("button", { name: "Analyse" }).click();
-  await expect(page.getByRole("status")).toContainText(/Done:|Analysis failed/, { timeout: 30_000 });
+  await page.getByRole("button", { name: /^(Analyse|Check again)$/ }).click();
+  await waitForAnalysis(page);
 }
 
 export async function ruleIds(page: Page, testId: "violations" | "needs-review") {
   return page.getByTestId(testId).locator("[data-rule-id]").evaluateAll((els) =>
     els.map((el) => el.getAttribute("data-rule-id") ?? ""),
   );
+}
+
+/** Waits until the current analysis finishes (successfully or not). */
+export async function waitForAnalysis(page: Page) {
+  await expect(page.getByTestId("status")).toContainText(/Done\.|failed|too long/, { timeout: 30_000 });
 }

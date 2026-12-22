@@ -20,8 +20,6 @@ export interface SandboxConfig {
   runId: string;
   parentOrigin: string;
   disabledRules: string[];
-  /** axe-core locale object (e.g. pt_BR.json), or null for English. */
-  locale: unknown | null;
 }
 
 export function contentSecurityPolicy(nonce: string): string {
@@ -83,7 +81,6 @@ function runnerSource(config: SandboxConfig): string {
   const settings = {
     runId: config.runId,
     parentOrigin: config.parentOrigin,
-    locale: config.locale,
     runOptions: axeRunOptions(config.disabledRules),
     maxNodes: MAX_NODES_PER_RULE,
     maxHtml: MAX_NODE_HTML_CHARS,
@@ -121,7 +118,6 @@ function runnerSource(config: SandboxConfig): string {
   }
   function run() {
     try {
-      if (cfg.locale) { axe.configure({ locale: cfg.locale }); }
       axe.run(document, cfg.runOptions).then(function (res) {
         send({
           type: "result",

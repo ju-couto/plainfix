@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { examples } from "../../src/examples";
-import { ruleIds, watchForEscapes } from "./helpers";
+import { ruleIds, waitForAnalysis, watchForEscapes } from "./helpers";
 
 /** Each example's violations, as measured with axe-core 4.14.1. A change here means the examples or the engine changed. */
 const EXPECTED_VIOLATIONS: Record<string, string[]> = {
@@ -39,7 +39,7 @@ test.describe("examples", () => {
       const watch = await watchForEscapes(page);
       await page.getByLabel("Load an example").selectOption(example.id);
       await page.getByRole("button", { name: "Analyse" }).click();
-      await expect(page.getByRole("status")).toContainText("Done:", { timeout: 30_000 });
+      await waitForAnalysis(page);
       await watch.assertNothingEscaped();
 
       const violations = await ruleIds(page, "violations");

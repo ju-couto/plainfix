@@ -17,11 +17,9 @@ export class AnalysisError extends Error {
   }
 }
 
-export type AxeLocale = "en" | "pt-BR";
-
 const assetCache = new Map<string, Promise<string>>();
 
-function loadAsset(path: string): Promise<string> {
+export function loadAsset(path: string): Promise<string> {
   let pending = assetCache.get(path);
   if (!pending) {
     pending = fetch(path).then((res) => {
@@ -79,17 +77,17 @@ export function validateInput(input: AnalysisInput): void {
  */
 export async function runAnalysis(
   input: AnalysisInput,
-  options: { locale?: AxeLocale; signal?: AbortSignal; timeoutMs?: number; basePath?: string } = {},
+  options: { signal?: AbortSignal; timeoutMs?: number; basePath?: string } = {},
 ): Promise<AnalysisResult> {
   validateInput(input);
   const started = performance.now();
   const base = options.basePath ?? "";
 
   const sanitized = sanitizeInput(input);
-  const [axeSource, localeText] = await Promise.all([
-    loadAsset(`${base}/vendor/axe/axe.min.js`),
-    options.locale === "pt-BR" ? loadAsset(`${base}/vendor/axe/pt_BR.json`) : Promise.resolve(null),
-  ]);
+  // axe-core always runs in English: its translations are templates compiled
+  // with eval, which the sandbox CSP forbids. Rule names and descriptions are
+  // translated for display instead (see axe-locale.ts).
+  const axeSource = await loadAsset(`${base}/vendor/axe/axe.min.js`);
   if (options.signal?.aborted) throw new AnalysisError("aborted", "Analysis cancelled.");
 
   const runId = randomToken(12);
@@ -102,7 +100,6 @@ export async function runAnalysis(
       runId,
       parentOrigin: window.location.origin,
       disabledRules: rulesOff,
-      locale: localeText ? JSON.parse(localeText) : null,
     },
   });
 
