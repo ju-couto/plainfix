@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Placeholder styles for stage 2. The visual design is part of stage 4. */
+body {
+  font-family: system-ui, sans-serif;
+  color: #111827;
+  background: #ffffff;
+}

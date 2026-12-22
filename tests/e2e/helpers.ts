@@ -1,0 +1,57 @@
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * Watches everything the page and its frames try to do that pasted code must
+ * never cause: requests to other hosts, dialogs, popups and top-level navigation.
+ */
+export async function watchForEscapes(page: Page) {
+  const externalRequests: string[] = [];
+  const dialogs: string[] = [];
+  const popups: string[] = [];
+  const startUrl = page.url();
+
+  // Route handlers only see requests that actually go to the network.
+  // Requests the CSP blocks never get here (Chromium reports them as
+  // "requestfailed: csp"), so anything recorded here is a real leak.
+  await page.context().route(
+    (url) => url.hostname !== "localhost" && url.protocol !== "data:" && url.protocol !== "blob:",
+    async (route) => {
+      externalRequests.push(route.request().url());
+      await route.abort();
+    },
+  );
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  });
+  page.on("popup", (popup) => popups.push(popup.url()));
+
+  return {
+    async assertNothingEscaped() {
+      expect(externalRequests, "external requests").toEqual([]);
+      expect(dialogs, "dialogs").toEqual([]);
+      expect(popups, "popups").toEqual([]);
+      if (startUrl !== "about:blank") expect(page.url()).toBe(startUrl);
+      const pwned = await page.evaluate(() => (window as unknown as { __pwned?: unknown }).__pwned);
+      expect(pwned, "parent window was modified").toBeUndefined();
+      const cookie = await page.evaluate(() => document.cookie);
+      expect(cookie).not.toContain("pwned");
+      // The analysis sandbox is removed once the analysis ends.
+      await expect(page.locator("iframe[data-plainfix-sandbox]")).toHaveCount(0);
+    },
+  };
+}
+
+export async function analyse(page: Page, input: { html: string; css?: string; mode: "fragment" | "page" }) {
+  await page.getByLabel(input.mode === "page" ? "A complete page" : "A piece of a page").check();
+  await page.getByLabel("HTML", { exact: true }).fill(input.html);
+  await page.getByLabel("CSS (optional)").fill(input.css ?? "");
+  await page.getByRole("button", { name: "Analyse" }).click();
+  await expect(page.getByRole("status")).toContainText(/Done:|Analysis failed/, { timeout: 30_000 });
+}
+
+export async function ruleIds(page: Page, testId: "violations" | "needs-review") {
+  return page.getByTestId(testId).locator("[data-rule-id]").evaluateAll((els) =>
+    els.map((el) => el.getAttribute("data-rule-id") ?? ""),
+  );
+}
