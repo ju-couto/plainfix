@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Copied third-party bundle (axe-core).
     "public/vendor/**",
+    // Local design tooling (not part of the app, not committed).
+    ".claude/**",
+    ".cursor/**",
+    ".impeccable/**",
     "test-results/**",
     "playwright-report/**",
   ]),

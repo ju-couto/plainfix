@@ -6,6 +6,7 @@ import { useRuleTexts } from "@/i18n/use-rule-texts";
 import { translateRule } from "@/lib/analysis/axe-locale";
 import type { AnalysisResult } from "@/lib/analysis/types";
 import { prioritise, totalElements } from "@/lib/summary/priority";
+import { CheckIcon, InfoIcon } from "./icons";
 import { IssueCard } from "./issue-card";
 
 export function Results({
@@ -24,16 +25,25 @@ export function Results({
   const elements = totalElements(result.violations);
 
   return (
-    <section aria-labelledby="results-heading" className="flex flex-col gap-8" data-testid="results">
+    <section aria-labelledby="results-heading" className="flex flex-col gap-10" data-testid="results">
       <div>
-        <h2 id="results-heading" ref={headingRef} tabIndex={-1} className="text-xl font-semibold">
+        <h2 id="results-heading" ref={headingRef} tabIndex={-1} className="text-xl font-semibold outline-offset-4">
           {t.summary.heading}
         </h2>
-        <p className="mt-2 text-lg" data-testid="results-count">
+        <p
+          className={`mt-2 flex items-center gap-2 text-2xl font-semibold ${ranked.length === 0 ? "text-good" : ""}`}
+          data-testid="results-count"
+        >
+          {ranked.length === 0 && <CheckIcon className="shrink-0" />}
           {ranked.length === 0 ? t.summary.none : t.summary.count(ranked.length, elements)}
         </p>
-        <p className="mt-2">{t.limitsNotice}</p>
-        <p className="mt-1 text-sm text-neutral-700">{t.summary.engine(result.engineVersion, result.durationMs)}</p>
+        <p className="mt-3 flex gap-2">
+          <InfoIcon className="mt-0.5 shrink-0 text-muted" />
+          <span>{t.limitsNotice}</span>
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          {t.report.mode[result.mode]} · {t.summary.engine(result.engineVersion, result.durationMs)}
+        </p>
       </div>
 
       {ranked.length > 0 && (
@@ -41,30 +51,30 @@ export function Results({
           <h3 id="fix-first-heading" className="text-lg font-semibold">
             {t.summary.fixFirst}
           </h3>
-          <p className="mt-1" data-testid="criterion">
+          <p className="mt-1 text-sm text-muted" data-testid="criterion">
             {t.summary.criterion}
           </p>
-          <div className="mt-2">
+          <ol className="mt-4">
             {ranked.map((item) => (
               <IssueCard key={item.rule.id} item={item} onLocate={onLocate} />
             ))}
-          </div>
+          </ol>
         </section>
       )}
 
-      <section aria-labelledby="review-heading" data-testid="needs-review">
+      <section className="border-t border-border pt-6" aria-labelledby="review-heading" data-testid="needs-review">
         <h3 id="review-heading" className="text-lg font-semibold">
           {t.review.heading}
         </h3>
         {needsReview.length === 0 ? (
-          <p>{t.review.none}</p>
+          <p className="mt-1 text-muted">{t.review.none}</p>
         ) : (
           <>
-            <p className="mt-1">{t.review.intro}</p>
-            <ul className="mt-2 list-disc pl-6">
+            <p className="mt-1 text-muted">{t.review.intro}</p>
+            <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
               {needsReview.map((r) => (
                 <li key={r.id} data-rule-id={r.id}>
-                  {r.help} <span className="text-sm">({t.issue.elements(r.nodeCount)}, <code>{r.id}</code>)</span>
+                  {r.help} <span className="text-sm text-muted">({t.issue.elements(r.nodeCount)}, <code>{r.id}</code>)</span>
                 </li>
               ))}
             </ul>
@@ -73,19 +83,19 @@ export function Results({
       </section>
 
       {result.notEvaluated.length > 0 && (
-        <section aria-labelledby="not-evaluated-heading" data-testid="not-evaluated">
+        <section className="border-t border-border pt-6" aria-labelledby="not-evaluated-heading" data-testid="not-evaluated">
           <h3 id="not-evaluated-heading" className="text-lg font-semibold">
             {t.notEvaluated.heading}
           </h3>
-          <p className="mt-1">{t.notEvaluated.intro}</p>
-          <dl className="mt-2 flex flex-col gap-2">
+          <p className="mt-1 text-muted">{t.notEvaluated.intro}</p>
+          <dl className="mt-3 flex flex-col gap-3">
             {(["page-level-rule", "removed-for-safety"] as const).map((reason) => {
               const ids = result.notEvaluated.filter((n) => n.reason === reason).map((n) => n.ruleId);
               if (ids.length === 0) return null;
               return (
                 <div key={reason}>
                   <dt>{t.notEvaluated.reasons[reason]}</dt>
-                  <dd className="text-sm">
+                  <dd className="mt-0.5 text-sm">
                     {ids.map((id, i) => (
                       <span key={id}>
                         {i > 0 && ", "}
@@ -101,12 +111,12 @@ export function Results({
       )}
 
       {result.externalResources.length > 0 && (
-        <section aria-labelledby="external-heading" data-testid="external">
+        <section className="border-t border-border pt-6" aria-labelledby="external-heading" data-testid="external">
           <h3 id="external-heading" className="text-lg font-semibold">
             {t.external.heading}
           </h3>
-          <p className="mt-1">{t.external.intro}</p>
-          <ul className="mt-2 list-disc pl-6">
+          <p className="mt-1 text-muted">{t.external.intro}</p>
+          <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
             {result.externalResources.map((r) => (
               <li key={`${r.kind}-${r.url}`}>
                 {t.external.kinds[r.kind]}: <code className="break-all">{r.url}</code>
@@ -117,12 +127,12 @@ export function Results({
       )}
 
       {result.removed.length > 0 && (
-        <section aria-labelledby="removed-heading" data-testid="removed">
+        <section className="border-t border-border pt-6" aria-labelledby="removed-heading" data-testid="removed">
           <h3 id="removed-heading" className="text-lg font-semibold">
             {t.removed.heading}
           </h3>
-          <p className="mt-1">{t.removed.intro}</p>
-          <ul className="mt-2 list-disc pl-6">
+          <p className="mt-1 text-muted">{t.removed.intro}</p>
+          <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
             {result.removed.map((r) => (
               <li key={r.kind} data-removed-kind={r.kind}>
                 {t.removed.kinds[r.kind]}: {r.count}
@@ -132,7 +142,10 @@ export function Results({
         </section>
       )}
 
-      <p className="text-sm">{t.scriptsNotice}</p>
+      <p className="flex gap-2 border-t border-border pt-6 text-sm text-muted">
+        <InfoIcon className="mt-0.5 shrink-0" />
+        <span>{t.scriptsNotice}</span>
+      </p>
     </section>
   );
 }

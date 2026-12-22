@@ -9,7 +9,10 @@ import type { AnalysisMode, AnalysisResult } from "@/lib/analysis/types";
 import { compareResults } from "@/lib/summary/compare";
 import { locateElement } from "@/lib/summary/locate";
 import { totalElements } from "@/lib/summary/priority";
+import { saveHandoff, takeHandoff } from "@/lib/handoff";
 import { ComparisonView } from "./comparison";
+import { AlertIcon } from "./icons";
+import { ReportActions } from "./report-actions";
 import { Results } from "./results";
 
 type Status =
@@ -26,7 +29,12 @@ type Status =
  * still there and what is new. Loading an example or changing the mode starts
  * a new baseline; so does the explicit "new starting point" button.
  */
-export function Analyzer() {
+export function Analyzer({
+  registerSaveBeforeSwitch,
+}: {
+  /** Lets the language link keep the code across the page load. */
+  registerSaveBeforeSwitch?: (save: () => void) => void;
+}) {
   const { t, locale } = useLocale();
   const [html, setHtml] = useState("");
   const [css, setCss] = useState("");
@@ -52,6 +60,22 @@ export function Analyzer() {
     if (focusTarget === "comparison") comparisonHeading.current?.focus();
     if (focusTarget === "results") resultsHeading.current?.focus();
   }, [focusTarget, latest]);
+
+  // Code carried over from the other language, if the person just switched.
+  useEffect(() => {
+    const handoff = takeHandoff();
+    if (!handoff) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time restore after a full page load */
+    setHtml(handoff.html);
+    setCss(handoff.css);
+    setMode(handoff.mode);
+    setExampleId(handoff.exampleId);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  useEffect(() => {
+    registerSaveBeforeSwitch?.(() => saveHandoff({ html, css, mode, exampleId }));
+  }, [registerSaveBeforeSwitch, html, css, mode, exampleId]);
 
   function resetResults() {
     controller.current?.abort();
@@ -113,27 +137,30 @@ export function Analyzer() {
     return true;
   }
 
+  const busy = status.kind === "running";
+
   return (
-    <div className="flex flex-col gap-10">
-      <section aria-labelledby="input-heading">
+    <div
+      id="analysis"
+      tabIndex={-1}
+      className="grid items-start gap-x-10 gap-y-10 outline-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+    >
+      <section aria-labelledby="input-heading" className="no-print lg:sticky lg:top-4">
         <h2 id="input-heading" className="mb-4 text-xl font-semibold">
           {t.input.heading}
         </h2>
         <form
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
             void analyse();
           }}
         >
-          <div className="flex flex-col gap-1">
-            <label htmlFor="example">{t.input.example}</label>
-            <select
-              id="example"
-              value={exampleId}
-              onChange={(e) => loadExample(e.target.value)}
-              className="border p-2"
-            >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="example" className="font-semibold">
+              {t.input.example}
+            </label>
+            <select id="example" value={exampleId} onChange={(e) => loadExample(e.target.value)} className="field min-h-11">
               <option value="">{t.input.exampleNone}</option>
               {examples.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -143,31 +170,45 @@ export function Analyzer() {
               ))}
             </select>
             {exampleId && (
-              <p className="text-sm text-neutral-700" data-testid="example-summary">
+              <p className="text-sm text-muted" data-testid="example-summary">
                 {examples.find((e) => e.id === exampleId)?.summary[locale]}
               </p>
             )}
           </div>
 
           <fieldset aria-describedby="mode-hint">
-            <legend className="mb-1">{t.input.modeLegend}</legend>
-            <div className="flex flex-wrap gap-6">
-              <label className="flex items-center gap-2">
-                <input type="radio" name="mode" checked={mode === "fragment"} onChange={() => changeMode("fragment")} />
+            <legend className="mb-1.5 font-semibold">{t.input.modeLegend}</legend>
+            <div className="flex flex-wrap gap-x-6 gap-y-1">
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="radio"
+                  name="mode"
+                  className="size-4"
+                  checked={mode === "fragment"}
+                  onChange={() => changeMode("fragment")}
+                />
                 {t.input.modeFragment}
               </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="mode" checked={mode === "page"} onChange={() => changeMode("page")} />
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="radio"
+                  name="mode"
+                  className="size-4"
+                  checked={mode === "page"}
+                  onChange={() => changeMode("page")}
+                />
                 {t.input.modePage}
               </label>
             </div>
-            <p id="mode-hint" className="mt-1 text-sm text-neutral-700">
+            <p id="mode-hint" className="text-sm text-muted">
               {t.input.modeHint}
             </p>
           </fieldset>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="html">{t.input.html}</label>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="html" className="font-semibold">
+              {t.input.html}
+            </label>
             <textarea
               id="html"
               ref={htmlField}
@@ -177,69 +218,130 @@ export function Analyzer() {
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
-              className="border p-2 font-mono text-sm"
+              className="field min-h-48 resize-y font-mono text-sm leading-relaxed"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="css">{t.input.css}</label>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="css" className="font-semibold">
+              {t.input.css}
+            </label>
             <textarea
               id="css"
               value={css}
               onChange={(e) => setCss(e.target.value)}
-              rows={6}
+              rows={5}
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
-              className="border p-2 font-mono text-sm"
+              className="field resize-y font-mono text-sm leading-relaxed"
             />
           </div>
 
-          <p id="size" className={tooLarge ? "font-semibold" : "text-sm text-neutral-700"}>
-            {t.input.size(size, MAX_INPUT_BYTES)}
-            {tooLarge ? ` — ${t.input.tooLarge}` : ""}
-          </p>
-
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={status.kind === "running" || tooLarge || html.trim() === ""}
-              aria-describedby="size"
-              className="border px-4 py-2 font-semibold"
-            >
-              {baseline ? t.input.recheck : t.input.analyse}
-            </button>
-            {status.kind === "running" && (
-              <button type="button" onClick={cancel} className="border px-4 py-2">
-                {t.input.cancel}
-              </button>
-            )}
-            {comparison && (
+          <div className="flex flex-col gap-3">
+            <p id="size" className={tooLarge ? "flex items-center gap-2 font-semibold text-bad" : "text-sm text-muted"}>
+              {tooLarge && <AlertIcon className="shrink-0" />}
+              <span>
+                {t.input.size(size, MAX_INPUT_BYTES)}
+                {tooLarge ? ` — ${t.input.tooLarge}` : ""}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-3">
               <button
-                type="button"
-                onClick={() => {
-                  setBaseline(latest);
-                  setFocusTarget("results");
-                }}
-                className="border px-4 py-2"
+                type="submit"
+                disabled={busy || tooLarge || html.trim() === ""}
+                aria-describedby="size"
+                className="btn-primary"
               >
-                {t.input.newBaseline}
+                {baseline ? t.input.recheck : t.input.analyse}
               </button>
-            )}
+              {busy && (
+                <button type="button" onClick={cancel} className="btn-secondary">
+                  {t.input.cancel}
+                </button>
+              )}
+              {comparison && !busy && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBaseline(latest);
+                    setFocusTarget("results");
+                  }}
+                  className="btn-secondary"
+                >
+                  {t.input.newBaseline}
+                </button>
+              )}
+            </div>
           </div>
         </form>
       </section>
 
-      <div role="status" aria-live="polite" data-testid="status">
-        {status.kind === "running" && <p>{t.status.running}</p>}
-        {status.kind === "error" && <p>{status.message}</p>}
-        {status.kind === "done" && latest && (
-          <p className="sr-only">{t.status.done(latest.violations.length, totalElements(latest.violations))}</p>
+      <div className="results-panel flex min-w-0 flex-col gap-10">
+        <div role="status" aria-live="polite" data-testid="status" className="empty:hidden">
+          {busy && (
+            <p className="flex items-center gap-3 text-muted">
+              <span className="spinner" aria-hidden="true" />
+              {t.status.running}
+            </p>
+          )}
+          {status.kind === "error" && (
+            <p className="flex items-start gap-2 font-semibold text-bad">
+              <AlertIcon className="mt-0.5 shrink-0" />
+              <span>{status.message}</span>
+            </p>
+          )}
+          {status.kind === "done" && latest && (
+            <p className="sr-only">{t.status.done(latest.violations.length, totalElements(latest.violations))}</p>
+          )}
+        </div>
+
+        {!latest && !busy && <EmptyState />}
+
+        {latest && (
+          <div className={busy ? "flex flex-col gap-10 opacity-50 transition-opacity" : "flex flex-col gap-10"}>
+            <PrintHeader />
+            <ReportActions result={latest} comparison={comparison} />
+            {comparison && <ComparisonView comparison={comparison} headingRef={comparisonHeading} />}
+            <Results result={latest} onLocate={locate} headingRef={resultsHeading} />
+          </div>
         )}
       </div>
+    </div>
+  );
+}
 
-      {comparison && <ComparisonView comparison={comparison} headingRef={comparisonHeading} />}
-      {latest && <Results result={latest} onLocate={locate} headingRef={resultsHeading} />}
+function EmptyState() {
+  const { t } = useLocale();
+  return (
+    <section aria-labelledby="empty-heading" className="border-t border-border pt-6" data-testid="empty-state">
+      <h2 id="empty-heading" className="text-xl font-semibold">
+        {t.empty.heading}
+      </h2>
+      <ol className="mt-4 flex flex-col gap-3">
+        {t.empty.steps.map((step, i) => (
+          <li key={step} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full border border-control text-sm font-semibold tabular-nums"
+            >
+              {i + 1}
+            </span>
+            <span className="pt-0.5">{step}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Only on paper: what this is and when it was made. */
+function PrintHeader() {
+  const { t, locale } = useLocale();
+  return (
+    <div className="print-only">
+      <p className="text-xl font-semibold">{t.report.title}</p>
+      <p>{t.report.generated(new Date().toLocaleDateString(locale, { dateStyle: "long" }))}</p>
     </div>
   );
 }

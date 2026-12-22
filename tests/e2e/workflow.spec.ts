@@ -23,7 +23,7 @@ test("shows problems in priority order with the criterion on screen", async ({ p
 
 test("explains each problem in two layers", async ({ page }) => {
   await loadAndAnalyse(page, "product-card");
-  const card = page.locator('article[data-rule-id="image-alt"]');
+  const card = page.locator('li[data-rule-id="image-alt"]');
   await expect(card.getByRole("heading", { name: "Image has no text alternative" })).toBeVisible();
   await expect(card).toContainText("Who is affected");
   // Layer 2 is collapsed until asked for.
@@ -36,7 +36,7 @@ test("explains each problem in two layers", async ({ page }) => {
 
 test("selects the affected element in the editor", async ({ page }) => {
   await loadAndAnalyse(page, "product-card");
-  const card = page.locator('article[data-rule-id="image-alt"]');
+  const card = page.locator('li[data-rule-id="image-alt"]');
   await card.getByText("Technical details and how to fix").click();
   await card.getByRole("button", { name: "Find in code" }).click();
   const selected = await page.getByLabel("HTML", { exact: true }).evaluate((el: HTMLTextAreaElement) =>
@@ -89,17 +89,75 @@ test("fragment mode lists page-level checks as not evaluated", async ({ page }) 
   await expect(notEvaluated).toContainText("Only applies to a complete page");
 });
 
-test("works in Portuguese", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Language").selectOption("pt-BR");
+test("works in Portuguese at /pt", async ({ page }) => {
+  await page.goto("/pt");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await page.getByLabel("Abrir um exemplo").selectOption("product-card");
   await page.getByRole("button", { name: "Analisar" }).click();
   await expect(page.getByTestId("status")).toContainText("Pronto.", { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Resultado" })).toBeVisible();
-  await expect(page.locator('article[data-rule-id="image-alt"]')).toContainText("Imagem sem texto alternativo");
+  await expect(page.getByRole("heading", { name: "Resultado", exact: true })).toBeVisible();
+  await expect(page.locator('li[data-rule-id="image-alt"]')).toContainText("Imagem sem texto alternativo");
   await expect(page.getByTestId("criterion")).toContainText("gravidade × número de elementos afetados");
   // axe-core's own rule name is shown in Portuguese too (from its locale file).
-  await page.locator('article[data-rule-id="image-alt"]').getByText("Detalhes técnicos e como corrigir").click();
-  await expect(page.locator('article[data-rule-id="image-alt"]')).toContainText("Imagens devem ter texto alternativo");
+  await page.locator('li[data-rule-id="image-alt"]').getByText("Detalhes técnicos e como corrigir").click();
+  await expect(page.locator('li[data-rule-id="image-alt"]')).toContainText("Imagens devem ter texto alternativo");
+});
+
+test("the English page is served with lang=en before any script runs", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  expect(html).toMatch(/<html lang="en"/);
+  const pt = await (await request.get("/pt")).text();
+  expect(pt).toMatch(/<html lang="pt-BR"/);
+});
+
+test("switching language keeps the pasted code", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("HTML", { exact: true }).fill('<img src="data:,">');
+  await page.getByLabel("A complete page").check();
+  await page.getByRole("link", { name: "Ver em português" }).click();
+  await expect(page).toHaveURL(/\/pt\/?$/);
+  await expect(page.getByLabel("HTML", { exact: true })).toHaveValue('<img src="data:,">');
+  await expect(page.getByLabel("Uma página completa")).toBeChecked();
+  // Read once: a reload starts empty.
+  await page.reload();
+  await expect(page.getByLabel("HTML", { exact: true })).toHaveValue("");
+});
+
+test("shows how to start before the first analysis", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("empty-state")).toBeVisible();
+  await expect(page.getByTestId("report-actions")).toHaveCount(0);
+});
+
+test("copies the result as Markdown with the limits notice and the before/after", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await loadAndAnalyse(page, "product-card");
+  const field = page.getByLabel("HTML", { exact: true });
+  await field.fill((await field.inputValue()).replace(/<img(?![^>]*alt=)/, '<img alt="Ceramic mug"'));
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByTestId("comparison")).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("button", { name: "Copy as Markdown" }).click();
+  await expect(page.getByTestId("copy-status")).toContainText("Copied");
+  const markdown = await page.evaluate(() => navigator.clipboard.readText());
+  expect(markdown).toContain("# Plainfix accessibility report");
+  expect(markdown).toContain("Zero violations does not mean a page is accessible");
+  expect(markdown).toContain("## Before and after");
+  expect(markdown).toContain("`image-alt`");
+});
+
+test("printing hides the editor and keeps the result and the notice", async ({ page }) => {
+  await loadAndAnalyse(page, "signup-form");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByLabel("HTML", { exact: true })).toBeHidden();
+  await expect(page.getByTestId("report-actions")).toBeHidden();
+  await expect(page.getByTestId("results")).toBeVisible();
+  await expect(page.getByText("Plainfix accessibility report")).toBeVisible();
+  await expect(page.getByTestId("results")).toContainText("Zero violations does not mean a page is accessible");
+});
+
+test("unknown URLs get a 404 page with links to both languages", async ({ page }) => {
+  const response = await page.goto("/does-not-exist");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("link", { name: "Go to Plainfix" })).toBeVisible();
 });

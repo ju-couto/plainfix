@@ -7,6 +7,41 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const en = {
   languageName: "English",
   language: "Language",
+  meta: {
+    title: "Plainfix · Understand and fix accessibility issues",
+    description: "Paste HTML and CSS, see who each accessibility problem affects, fix it and prove the fix with a new axe-core analysis.",
+  },
+  skipLink: "Skip to the analysis",
+  switchLanguage: {
+    label: "Português",
+    lang: "pt-BR",
+    description: "Ver em português",
+    confirmLoseWork: "Switching language reloads the page and clears your code and results. Continue?",
+  },
+  empty: {
+    heading: "Results appear here",
+    steps: [
+      "Paste HTML (and CSS, if you have it), or open an example.",
+      "Say whether it is a piece of a page or a complete page.",
+      "Analyse, fix what comes first, then check again to prove it worked.",
+    ],
+  },
+  report: {
+    actions: "Share the result",
+    copy: "Copy as Markdown",
+    copied: "Copied. Paste it into an issue, a document or a chat.",
+    copyFailed: "Couldn't copy automatically. The text is selected below: copy it with Ctrl+C or ⌘C.",
+    copyFallbackLabel: "Result as Markdown",
+    print: "Print or save as PDF",
+    title: "Plainfix accessibility report",
+    generated: (date: string) => `Generated on ${date} with Plainfix.`,
+    mode: { fragment: "Analysed as: a piece of a page", page: "Analysed as: a complete page" },
+    whatToFix: "What to fix first",
+    rule: "Rule",
+    elements: "Affected elements",
+    docs: "Documentation",
+    moreElements: (n: number) => `…and ${n} more.`,
+  },
   tagline: "Understand, fix and re-check accessibility issues in your HTML and CSS.",
   limitsNotice:
     "Automated checks do not find every problem. Zero violations does not mean a page is accessible: test with a keyboard and a screen reader too.",
@@ -56,7 +91,7 @@ const en = {
   },
 
   issue: {
-    rank: (n: number) => `#${n}`,
+    rankedTitle: (n: number, title: string) => `${n}. ${title}`,
     startHere: "Start here",
     elements: (n: number) => plural(n, "element", "elements"),
     score: (weight: number, count: number, score: number) => `Priority ${score} = severity ${weight} × ${count}`,
@@ -141,6 +176,9 @@ const en = {
     remaining: "Still there",
     new: "New",
     elements: (before: number, after: number) => `Affected elements: ${before} before, ${after} now`,
+    elementsLabel: "Affected elements",
+    before: "Before",
+    now: "Now",
     modeChanged:
       "The type of code (piece of a page or complete page) changed between the two analyses, so some checks ran only once.",
     nothingYet: "Edit the code and choose “Check again” to compare.",
@@ -161,6 +199,41 @@ export type Messages = typeof en;
 const ptBR: Messages = {
   languageName: "Português (Brasil)",
   language: "Idioma",
+  meta: {
+    title: "Plainfix · Entenda e corrija problemas de acessibilidade",
+    description: "Cole HTML e CSS, veja quem cada problema de acessibilidade afeta, corrija e prove a correção com uma nova análise do axe-core.",
+  },
+  skipLink: "Pular para a análise",
+  switchLanguage: {
+    label: "English",
+    lang: "en",
+    description: "View in English",
+    confirmLoseWork: "Trocar de idioma recarrega a página e apaga seu código e o resultado. Continuar?",
+  },
+  empty: {
+    heading: "O resultado aparece aqui",
+    steps: [
+      "Cole o HTML (e o CSS, se tiver) ou abra um exemplo.",
+      "Diga se é um trecho de página ou uma página completa.",
+      "Analise, corrija o que vem primeiro e verifique de novo para provar que funcionou.",
+    ],
+  },
+  report: {
+    actions: "Compartilhar o resultado",
+    copy: "Copiar em Markdown",
+    copied: "Copiado. Cole numa issue, num documento ou num chat.",
+    copyFailed: "Não foi possível copiar automaticamente. O texto está selecionado abaixo: copie com Ctrl+C ou ⌘C.",
+    copyFallbackLabel: "Resultado em Markdown",
+    print: "Imprimir ou salvar em PDF",
+    title: "Relatório de acessibilidade do Plainfix",
+    generated: (date: string) => `Gerado em ${date} com o Plainfix.`,
+    mode: { fragment: "Analisado como: trecho de página", page: "Analisado como: página completa" },
+    whatToFix: "O que corrigir primeiro",
+    rule: "Regra",
+    elements: "Elementos afetados",
+    docs: "Documentação",
+    moreElements: (n: number) => `…e mais ${n}.`,
+  },
   tagline: "Entenda, corrija e verifique de novo problemas de acessibilidade no seu HTML e CSS.",
   limitsNotice:
     "A verificação automática não encontra todos os problemas. Zero violações não significa que a página é acessível: teste também com teclado e leitor de tela.",
@@ -210,7 +283,7 @@ const ptBR: Messages = {
   },
 
   issue: {
-    rank: (n: number) => `#${n}`,
+    rankedTitle: (n: number, title: string) => `${n}. ${title}`,
     startHere: "Comece por aqui",
     elements: (n: number) => plural(n, "elemento", "elementos"),
     score: (weight: number, count: number, score: number) => `Prioridade ${score} = gravidade ${weight} × ${count}`,
@@ -295,6 +368,9 @@ const ptBR: Messages = {
     remaining: "Ainda presentes",
     new: "Novos",
     elements: (before: number, after: number) => `Elementos afetados: ${before} antes, ${after} agora`,
+    elementsLabel: "Elementos afetados",
+    before: "Antes",
+    now: "Agora",
     modeChanged:
       "O tipo de código (trecho ou página completa) mudou entre as duas análises, então algumas verificações rodaram só uma vez.",
     nothingYet: "Edite o código e escolha “Verificar de novo” para comparar.",

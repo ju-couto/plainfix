@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "export",
   reactCompiler: true,
+  // Needed for a site-wide 404 with one root layout per language.
+  experimental: { globalNotFound: true },
   turbopack: {
     rules: {
       "*.css": {

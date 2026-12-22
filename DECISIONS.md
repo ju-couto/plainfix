@@ -75,6 +75,24 @@ The first analysis of a piece of code is the baseline; every later "Check again"
 
 axe-core always runs in English. Its translations are templates compiled with `eval`, which the sandbox's CSP forbids, and allowing `unsafe-eval` there would weaken the main security barrier. Instead, the interface shows rule names and descriptions from axe-core's Portuguese locale file (plain text, nothing evaluated). axe-core's per-element technical message stays in English and is labelled as such.
 
+## Language by address
+
+English is at `/` and Portuguese at `/pt`, each with its own root layout, so the static HTML already has the right `<html lang>` before any script runs (screen readers choose their voice from it) and each language can be linked to directly. A language switch is a full page load; the code being worked on is carried across in the tab's `sessionStorage`, read once and deleted. Results are not carried over: the person analyses again.
+
+## Visual design
+
+The interface is a working tool, so it should feel familiar: system fonts, standard controls, two columns on wide screens (code on the left, results on the right) and one column on phones. Neutral colours with a faint violet tint; deep violet (`#653eae` on light, `#bca9f7` on dark) only on what can be clicked: buttons, links, disclosures and the focus ring. Violet was chosen after comparing alternatives: it reaches 7.4:1 on light and 9.1:1 on dark, and it does not compete with the status colours (green, red, amber) or blur into them for people with colour vision deficiencies. Status colours always come with a word and an icon. Light and dark themes follow the operating system setting. No badges, gradients or decorative cards; problems are separated by rules, not boxes.
+
+The before and after leads with three large counts (resolved, still there, new) and two bars for affected elements on the same scale, so someone who does not read code can tell at a glance whether things got better.
+
+## Sharing the result
+
+The result can be copied as Markdown (for an issue, a pull request or a chat) or printed / saved as PDF. Both include the before and after when there is one, and both carry the notice that automated checks do not find every problem. The pasted code itself is not included: it may be long or confidential, and the report already shows the affected elements. There is no shareable link, because that would need a server to store results.
+
+## Accessibility of Plainfix itself
+
+The target is WCAG 2.1 AA. The end-to-end tests run axe-core on Plainfix's own interface in both themes and both languages, before and after an analysis with every technical section open, and also check keyboard operation, visible focus, the skip link, reduced motion and the absence of sideways scrolling on a phone. Like the analyses Plainfix runs, these checks are a floor: keyboard and screen reader passes are also done by hand.
+
 ## Out of scope for now
 
 - **Analysis by URL** (possible next step). Fetching a live page needs a server or proxy to get around cross-origin rules, which adds cost, abuse risk (the server could be used to fetch arbitrary URLs) and privacy questions. It also brings JavaScript-rendered pages, which Plainfix does not execute. Pasting code covers the main audience first.

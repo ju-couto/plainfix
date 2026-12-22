@@ -1,8 +1,285 @@
 @import "tailwindcss";
 
-/* Placeholder styles for stage 2. The visual design is part of stage 4. */
-body {
-  font-family: system-ui, sans-serif;
-  color: #111827;
-  background: #ffffff;
+/*
+ * Plainfix design tokens.
+ * Restrained palette: neutrals with a faint violet tint, and one action colour
+ * (deep violet) used only for what can be clicked: links, buttons, focus.
+ * Status colours (good / bad / warn) always come with text, never alone.
+ * Every text pair is at least 4.5:1 and every control border and focus ring
+ * at least 3:1, in both themes (checked when the tokens were chosen and by
+ * the axe-core scan in tests/e2e/accessibility.spec.ts).
+ */
+:root {
+  color-scheme: light dark;
+
+  --bg: #fcfbfe;
+  --surface: #f3f3f7;
+  --code: #edecf2;
+  --text: #1b1a20;
+  --muted: #58575f;
+  --border: #d8d6dc;
+  --control: #807f87;
+  --action: #653eae;
+  --action-hover: #512b92;
+  --on-action: #ffffff;
+  --good: #146d34;
+  --bad: #b32322;
+  --warn: #875814;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121114;
+    --surface: #1a191d;
+    --code: #222126;
+    --text: #ebeaef;
+    --muted: #aba9b2;
+    --border: #302f35;
+    --control: #75737b;
+    --action: #bca9f7;
+    --action-hover: #d1c4fd;
+    --on-action: #121114;
+    --good: #7cd591;
+    --bad: #fe8c80;
+    --warn: #eabc6e;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-code: var(--code);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-control: var(--control);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    accent-color: var(--action);
+  }
+
+  body {
+    line-height: 1.55;
+  }
+
+  ::selection {
+    background: var(--action);
+    color: var(--on-action);
+  }
+
+  /* Links are clickable: violet, and always underlined so colour is not the only cue. */
+  a {
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    color: var(--action-hover);
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--action);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Primary action: filled violet. */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border: 2px solid var(--action);
+    border-radius: 6px;
+    background: var(--action);
+    color: var(--on-action);
+    font-weight: 600;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--action-hover);
+    border-color: var(--action-hover);
+  }
+
+  /* Secondary action: violet outline and text. */
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--action);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--action);
+    font-weight: 600;
+    transition: color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    color: var(--action-hover);
+    border-color: var(--action-hover);
+  }
+
+  /* Small text button (inside results). */
+  .btn-small {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* Disclosure toggles are clickable too. */
+  .disclosure > summary {
+    color: var(--action);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    width: fit-content;
+    padding-block: 0.25rem;
+  }
+  .disclosure > summary:hover {
+    color: var(--action-hover);
+  }
+
+  .field {
+    width: 100%;
+    border: 1px solid var(--control);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .code-block {
+    overflow-x: auto;
+    border-radius: 6px;
+    background: var(--code);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 10;
+    padding: 0.5rem 1rem;
+    background: var(--action);
+    color: var(--on-action);
+    border-radius: 6px;
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+}
+
+@media print {
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --code: #f3f3f3;
+    --text: #000000;
+    --muted: #333333;
+    --action: #000000;
+  }
+  html {
+    font-size: 11pt;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  #analysis {
+    display: block !important;
+  }
+  .results-panel {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  article,
+  section {
+    break-inside: avoid-page;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@layer components {
+  /* Loading indicator next to the status text; holds still under reduced motion. */
+  .spinner {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    border: 2px solid var(--border);
+    border-top-color: var(--text);
+    animation: spin 700ms linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation: none;
+      border-top-color: var(--control);
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

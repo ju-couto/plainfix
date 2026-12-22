@@ -46,3 +46,7 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# local AI/editor tooling (Impeccable skills, agents and hooks)
+/.claude/
+/.cursor/

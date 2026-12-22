@@ -24,10 +24,18 @@ createServer((req, res) => {
     res.writeHead(403).end();
     return;
   }
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-  if (!existsSync(file) && existsSync(`${file}.html`)) file = `${file}.html`;
+  // /pt → pt.html before the pt/ folder (which only holds prefetch data), as static hosts do.
+  if (existsSync(`${file}.html`)) file = `${file}.html`;
+  else if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
   if (!existsSync(file)) {
-    res.writeHead(404).end("Not found");
+    // Like static hosts (Vercel included): serve the exported 404 page.
+    const notFound = join(root, "404.html");
+    if (existsSync(notFound)) {
+      res.writeHead(404, { "content-type": types[".html"] });
+      createReadStream(notFound).pipe(res);
+    } else {
+      res.writeHead(404).end("Not found");
+    }
     return;
   }
   res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" });
