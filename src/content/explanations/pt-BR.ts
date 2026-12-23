@@ -1,6 +1,6 @@
 import type { ExplanationSet } from "./types";
 
-// RASCUNHO — escrito para o Plainfix, aguardando revisão da autora do projeto.
+// Escrito para o Plainfix e revisado pela autora do projeto.
 // A camada 1 (title, who, impact) não deve ter termos técnicos.
 
 export const ptBR: ExplanationSet = {
@@ -30,7 +30,7 @@ export const ptBR: ExplanationSet = {
     title: "Campo de formulário sem nome",
     who: "Pessoas que usam leitor de tela ou controlam o computador pela voz.",
     impact:
-      "O leitor de tela só diz \"editar texto\", e a pessoa não sabe o que digitar. Quem usa comando de voz não consegue dizer o nome do campo para selecioná-lo.",
+      "O leitor de tela só diz \"campo de texto\", e a pessoa não sabe o que digitar. Quem usa comando de voz não consegue dizer o nome do campo para selecioná-lo.",
     fix: [
       "Adicione um `<label>` com o atributo `for` igual ao `id` do campo.",
       "Ou coloque o campo dentro do seu `<label>`.",
@@ -44,7 +44,7 @@ export const ptBR: ExplanationSet = {
   "select-name": {
     title: "Lista de opções sem nome",
     who: "Pessoas que usam leitor de tela ou controlam o computador pela voz.",
-    impact: "Elas ouvem \"caixa de combinação\" sem saber sobre o que é a escolha.",
+    impact: "Elas ouvem só que há uma lista de opções, sem saber sobre o que é a escolha.",
     fix: ["Adicione um `<label>` com o atributo `for` igual ao `id` do `<select>`."],
     example: {
       before: "<select>\n  <option>Semanal</option>\n</select>",
@@ -95,7 +95,7 @@ export const ptBR: ExplanationSet = {
     example: { before: '<html lang="portugues">', after: '<html lang="pt-BR">' },
   },
   "document-title": {
-    title: "Página sem título",
+    title: "Página sem nome na aba do navegador",
     who: "Pessoas que usam leitor de tela e qualquer pessoa com muitas abas abertas.",
     impact:
       "O título é a primeira coisa que o leitor de tela anuncia e o nome que aparece na aba do navegador. Sem ele, a pessoa não sabe em que página está.",
@@ -154,7 +154,7 @@ export const ptBR: ExplanationSet = {
     title: "Lista montada de forma errada",
     who: "Pessoas que usam leitor de tela.",
     impact:
-      "O leitor de tela anuncia que existe uma lista e quantos itens ela tem. Quando há outros elementos direto dentro da lista, essa informação pode sair errada ou sumir.",
+      "O leitor de tela anuncia que existe uma lista e quantos itens ela tem. Quando a lista tem outras coisas além dos itens, essa informação pode sair errada ou sumir.",
     fix: [
       "Dentro de `<ul>` ou `<ol>`, coloque só elementos `<li>`.",
       "Mova qualquer outro elemento para dentro de um `<li>`.",
@@ -176,7 +176,8 @@ export const ptBR: ExplanationSet = {
     who: "Pessoas que usam leitor de tela junto com o teclado.",
     impact: "Elas apertam Tab e caem em algo sobre o qual o leitor de tela não diz nada, como se tivessem se perdido na página.",
     fix: [
-      "Se o conteúdo deve ficar escondido para todos, esconda com `display: none`, com o atributo `hidden` ou com o atributo `inert`.",
+      "Se o conteúdo deve ficar escondido para todos, use `display: none` ou o atributo `hidden`.",
+      "Se deve continuar visível mas fora de uso (por exemplo, a página atrás de uma janela aberta), use o atributo `inert` no lugar de `aria-hidden`.",
       'Se o conteúdo deve ser usado, remova `aria-hidden="true"`.',
     ],
     example: {
@@ -185,13 +186,13 @@ export const ptBR: ExplanationSet = {
     },
   },
   "aria-valid-attr-value": {
-    title: "Um atributo de acessibilidade tem valor inválido",
+    title: "Uma informação para leitores de tela tem valor inválido",
     who: "Pessoas que usam leitor de tela.",
     impact:
       "O leitor de tela não entende o valor e pode ignorá-lo ou anunciar uma informação errada. Por exemplo, uma janela pode não ser anunciada como uma janela que bloqueia o resto da página.",
     fix: [
       'Confira o valor com os valores permitidos. Por exemplo, `aria-modal` aceita só `"true"` ou `"false"`.',
-      "Atributos que apontam para outros elementos, como `aria-labelledby`, precisam usar um `id` que exista.",
+      "Atributos que apontam para outros elementos, como `aria-controls`, precisam usar o `id` de um elemento que exista.",
       "Os detalhes abaixo mostram qual atributo e qual valor estão errados.",
     ],
     example: { before: '<div role="dialog" aria-modal="yes">', after: '<div role="dialog" aria-modal="true">' },
@@ -223,7 +224,7 @@ export const ptBR: ExplanationSet = {
     title: "Zoom bloqueado no celular",
     who: "Pessoas com baixa visão que ampliam a tela do celular.",
     impact: "Elas não conseguem fazer o gesto de pinça para ampliar, e o texto pequeno continua ilegível.",
-    fix: ["Remova `user-scalable=no` e `maximum-scale=1` da meta tag viewport."],
+    fix: ["Remova `user-scalable=no` e o `maximum-scale` da meta tag viewport, ou use um `maximum-scale` de pelo menos 2."],
     example: {
       before: '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">',
       after: '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -247,7 +248,7 @@ export const ptBR: ExplanationSet = {
     },
   },
   "aria-command-name": {
-    title: "Botão ou link personalizado sem nome",
+    title: "Algo que funciona como botão ou link não tem nome",
     who: "Pessoas que usam leitor de tela ou controlam o computador pela voz.",
     impact: "O leitor de tela só diz \"botão\" ou \"link\", e a pessoa não sabe o que ele faz.",
     fix: [
@@ -268,7 +269,7 @@ export const ptBR: ExplanationSet = {
     example: { before: '<input type="image" src="busca.png">', after: '<input type="image" src="busca.png" alt="Buscar">' },
   },
   "nested-interactive": {
-    title: "Um controle está dentro de outro",
+    title: "Um botão ou link está dentro de outro",
     who: "Pessoas que usam leitor de tela ou o teclado.",
     impact:
       "Um botão ou link dentro de outro pode não ser anunciado nem alcançado, porque o elemento de fora é tratado como um controle só.",

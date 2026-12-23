@@ -1,6 +1,6 @@
 import type { ExplanationSet } from "./types";
 
-// DRAFT — written for Plainfix, pending review by the project author.
+// Written for Plainfix and reviewed by the project author.
 // Keep layer 1 (title, who, impact) free of technical terms.
 
 export const en: ExplanationSet = {
@@ -30,7 +30,7 @@ export const en: ExplanationSet = {
     title: "Form field has no name",
     who: "People who use a screen reader or control the computer by voice.",
     impact:
-      "The screen reader only says \"edit text\", so they don't know what to type. People using voice control can't say the field's name to select it.",
+      "The screen reader only says \"text field\", so they don't know what to type. People using voice control can't say the field's name to select it.",
     fix: [
       "Add a `<label>` whose `for` attribute matches the field's `id`.",
       "Or put the field inside its `<label>`.",
@@ -44,7 +44,7 @@ export const en: ExplanationSet = {
   "select-name": {
     title: "Dropdown has no name",
     who: "People who use a screen reader or control the computer by voice.",
-    impact: "They hear \"combo box\" without knowing what the choice is about.",
+    impact: "They only hear that there is a list of options, without knowing what the choice is about.",
     fix: ["Add a `<label>` whose `for` attribute matches the dropdown's `id`."],
     example: {
       before: "<select>\n  <option>Weekly</option>\n</select>",
@@ -95,7 +95,7 @@ export const en: ExplanationSet = {
     example: { before: '<html lang="english">', after: '<html lang="en">' },
   },
   "document-title": {
-    title: "Page has no title",
+    title: "Page has no name on the browser tab",
     who: "People who use a screen reader, and anyone with many tabs open.",
     impact:
       "The title is the first thing a screen reader announces and the name shown on the browser tab. Without it, people can't tell which page they are on.",
@@ -154,7 +154,7 @@ export const en: ExplanationSet = {
     title: "List is built incorrectly",
     who: "People who use a screen reader.",
     impact:
-      "Screen readers announce a list and how many items it has. When other elements sit directly inside the list, that information can be wrong or missing.",
+      "Screen readers announce a list and how many items it has. When the list holds other things besides its items, that information can be wrong or missing.",
     fix: [
       "Inside `<ul>` or `<ol>`, put only `<li>` elements.",
       "Move any other element inside an `<li>`.",
@@ -176,7 +176,8 @@ export const en: ExplanationSet = {
     who: "People who use a screen reader together with the keyboard.",
     impact: "They press Tab and land on something the screen reader says nothing about, as if they were lost on the page.",
     fix: [
-      "If the content should be hidden from everyone, hide it with `display: none`, the `hidden` attribute or the `inert` attribute.",
+      "If the content should be hidden from everyone, use `display: none` or the `hidden` attribute.",
+      "If it should stay visible but out of use (for example, the page behind an open dialog), use the `inert` attribute instead of `aria-hidden`.",
       'If the content should be usable, remove `aria-hidden="true"`.',
     ],
     example: {
@@ -185,13 +186,13 @@ export const en: ExplanationSet = {
     },
   },
   "aria-valid-attr-value": {
-    title: "An accessibility attribute has an invalid value",
+    title: "Information for screen readers has an invalid value",
     who: "People who use a screen reader.",
     impact:
       "The screen reader can't understand the value, so it may ignore it or announce wrong information. For example, a dialog may not be announced as one that blocks the rest of the page.",
     fix: [
       'Check the value against the allowed ones. For example, `aria-modal` accepts only `"true"` or `"false"`.',
-      "Attributes that point to other elements, like `aria-labelledby`, must use an `id` that exists.",
+      "Attributes that point to other elements, like `aria-controls`, must use the `id` of an element that exists.",
       "The details below show which attribute and value are wrong.",
     ],
     example: { before: '<div role="dialog" aria-modal="yes">', after: '<div role="dialog" aria-modal="true">' },
@@ -223,7 +224,7 @@ export const en: ExplanationSet = {
     title: "Zoom is blocked on phones",
     who: "People with low vision who zoom in on their phones.",
     impact: "They can't pinch to zoom, so small text stays unreadable.",
-    fix: ["Remove `user-scalable=no` and `maximum-scale=1` from the viewport meta tag."],
+    fix: ["Remove `user-scalable=no` and `maximum-scale` from the viewport meta tag, or use a `maximum-scale` of at least 2."],
     example: {
       before: '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">',
       after: '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -247,7 +248,7 @@ export const en: ExplanationSet = {
     },
   },
   "aria-command-name": {
-    title: "Custom button or link has no name",
+    title: "Something that works as a button or link has no name",
     who: "People who use a screen reader or control the computer by voice.",
     impact: "The screen reader just says \"button\" or \"link\", so they can't tell what it does.",
     fix: [
@@ -268,7 +269,7 @@ export const en: ExplanationSet = {
     example: { before: '<input type="image" src="search.png">', after: '<input type="image" src="search.png" alt="Search">' },
   },
   "nested-interactive": {
-    title: "A control is placed inside another control",
+    title: "A button or link is inside another one",
     who: "People who use a screen reader or the keyboard.",
     impact:
       "A button or link inside another one may not be announced or reachable, because the outer element is treated as a single control.",
