@@ -16,7 +16,6 @@ const en = {
     label: "Português",
     lang: "pt-BR",
     description: "Ver em português",
-    confirmLoseWork: "Switching language reloads the page and clears your code and results. Continue?",
   },
   empty: {
     heading: "Results appear here",
@@ -65,45 +64,65 @@ const en = {
     analyse: "Analyse",
     recheck: "Check again",
     cancel: "Cancel",
-    newBaseline: "Use this result as the new starting point",
+    newBaseline: "Compare future checks with this one",
+    newBaselineHint: "Use this when you are happy with this result and want to measure the next changes from here.",
+    emptyHtml: "Paste some HTML first, or open an example.",
+    shortcut: "Tip: Ctrl+Enter (⌘+Enter on a Mac) analyses from the code fields.",
+    restore: "Restore your code",
+    replacedByExample: "Your code was replaced by the example.",
+    restored: "Your code is back.",
+    looksLikePiece: "This looks like a piece of a page, but it will be analysed as a complete page, which adds page-level checks.",
+    looksLikePage: "This looks like a complete page, but it will be analysed as a piece of a page, which skips page-level checks.",
+    switchToPiece: "Analyse as a piece of a page",
+    switchToPage: "Analyse as a complete page",
+    backToProblem: (n: number) => (n > 0 ? `Back to problem ${n}` : "Back to the result"),
   },
 
   status: {
     running: "Analysing…",
-    failed: (message: string) => `The analysis failed: ${message}`,
+    failed: "The analysis couldn't run. Try again, or reload the page.",
+    loadFailed: "Couldn't load the checking engine. Check your connection and reload the page.",
+    engineFailed: "The automatic check stopped with an error. Try again, or try a smaller piece of code.",
+    technicalDetails: "Technical details",
+    stale: "Your code changed since this analysis. Check again to update the result.",
+    newCode:
+      "This code is different from the code you first analysed, so a new comparison started. Edit it and check again to see before and after.",
     timeout: "The analysis took too long and was stopped. Try a smaller piece of code.",
     tooLarge: "The code is larger than the limit.",
     done: (violations: number, elements: number) =>
       violations === 0
-        ? "Done. axe-core found no violations."
-        : `Done. ${plural(violations, "problem", "problems")} found on ${plural(elements, "element", "elements")}.`,
+        ? "Done. The automatic check found no problems."
+        : `Done. ${plural(violations, "problem", "problems")} found in ${plural(elements, "place", "places")} on the page.`,
   },
 
   summary: {
     heading: "Results",
-    none: "axe-core found no violations.",
+    none: "The automatic check found no problems.",
     count: (violations: number, elements: number) =>
-      `${plural(violations, "problem", "problems")} on ${plural(elements, "element", "elements")}`,
+      `${plural(violations, "problem", "problems")} in ${plural(elements, "place", "places")} on the page`,
     fixFirst: "What to fix first",
     criterion:
-      "Order: severity × number of affected elements. Severity comes from axe-core: critical 4, serious 3, moderate 2, minor 1.",
+      "Order: severity × number of affected elements, so the most serious and widespread come first. Severity comes from axe-core: blocks people 4, very hard 3, harder 2, minor 1.",
     engine: (version: string, ms: number) => `axe-core ${version} · ${ms} ms`,
   },
 
   issue: {
     rankedTitle: (n: number, title: string) => `${n}. ${title}`,
     startHere: "Start here",
-    elements: (n: number) => plural(n, "element", "elements"),
+    elements: (n: number) => `in ${plural(n, "place", "places")}`,
     score: (weight: number, count: number, score: number) => `Priority ${score} = severity ${weight} × ${count}`,
-    bestPractice: "Best practice (recommended by axe-core, not a WCAG requirement)",
+    priority: "Position in the list",
+    bestPractice: "Recommended practice, not required by the accessibility standard (WCAG)",
+    expandAll: "Show all technical details",
+    collapseAll: "Hide all technical details",
     who: "Who is affected",
     impact: "What happens",
     noExplanation: "There is no plain-language explanation for this problem yet. This is how axe-core describes it:",
     details: "Technical details and how to fix",
     rule: "axe-core rule",
     howToFix: "How to fix",
-    before: "Before",
-    after: "After",
+    before: "Example with the problem",
+    after: "Fixed example",
     affected: "Affected elements",
     selector: "Selector",
     axeSays: "What axe-core found",
@@ -117,23 +136,37 @@ const en = {
   },
 
   severity: {
-    critical: "Blocks some people",
-    serious: "Serious barrier",
-    moderate: "Makes things harder",
-    minor: "Minor problem",
+    critical: "Blocks people",
+    serious: "Makes it very hard",
+    moderate: "Makes it harder",
+    minor: "Minor annoyance",
     unknown: "Severity not given",
   } satisfies Record<Impact | "unknown", string>,
 
   review: {
     heading: "Needs a human check",
     intro:
-      "axe-core could not decide these by itself, for example text over an image or a gradient. Check them by hand; they are not counted as problems.",
+      "The automatic check could not decide these by itself, for example text over an image or a gradient. Look at each place and judge it yourself. They are not counted as problems.",
     none: "Nothing needs a manual check.",
+    places: "Places to check",
   },
 
   notEvaluated: {
     heading: "Not evaluated",
     intro: "These checks did not run, so their absence from the results says nothing either way.",
+    ruleNames: {
+      "document-title": "Page title",
+      "html-has-lang": "Page language",
+      "html-lang-valid": "Valid language code",
+      "html-xml-lang-mismatch": "Matching language attributes",
+      "landmark-one-main": "Main area of the page",
+      region: "Content inside page areas",
+      "page-has-heading-one": "Main heading",
+      bypass: "Way to skip repeated content",
+      "meta-viewport": "Zoom allowed on phones",
+      "meta-viewport-large": "Enough zoom on phones",
+      "meta-refresh": "Automatic refresh or redirect",
+    } as Record<string, string>,
     reasons: {
       "page-level-rule": "Only applies to a complete page. Choose “A complete page” to include it.",
       "removed-for-safety": "The markup it checks was removed for safety before the analysis.",
@@ -171,12 +204,12 @@ const en = {
 
   compare: {
     heading: "Before and after",
-    intro: "Compared with your first analysis of this code.",
+    intro: (time: string) => `Compared with your first analysis of this code, at ${time}.`,
     resolved: "Resolved",
     remaining: "Still there",
     new: "New",
-    elements: (before: number, after: number) => `Affected elements: ${before} before, ${after} now`,
-    elementsLabel: "Affected elements",
+    elements: (before: number, after: number) => `Places affected: ${before} before, ${after} now`,
+    elementsLabel: "Places affected",
     before: "Before",
     now: "Now",
     modeChanged:
@@ -184,9 +217,9 @@ const en = {
     nothingYet: "Edit the code and choose “Check again” to compare.",
     changes: {
       resolved: "fixed",
-      improved: "fewer elements",
+      improved: "fewer places",
       unchanged: "no change",
-      worse: "more elements",
+      worse: "more places",
       new: "new",
     } satisfies Record<RuleChange, string>,
     counts: (before: number, after: number) => `${before} → ${after}`,
@@ -208,7 +241,6 @@ const ptBR: Messages = {
     label: "English",
     lang: "en",
     description: "View in English",
-    confirmLoseWork: "Trocar de idioma recarrega a página e apaga seu código e o resultado. Continuar?",
   },
   empty: {
     heading: "O resultado aparece aqui",
@@ -257,45 +289,65 @@ const ptBR: Messages = {
     analyse: "Analisar",
     recheck: "Verificar de novo",
     cancel: "Cancelar",
-    newBaseline: "Usar este resultado como novo ponto de partida",
+    newBaseline: "Comparar as próximas verificações com esta",
+    newBaselineHint: "Use quando estiver satisfeito com este resultado e quiser medir as próximas mudanças a partir daqui.",
+    emptyHtml: "Cole algum HTML primeiro, ou abra um exemplo.",
+    shortcut: "Dica: Ctrl+Enter (⌘+Enter no Mac) analisa a partir dos campos de código.",
+    restore: "Recuperar seu código",
+    replacedByExample: "Seu código foi substituído pelo exemplo.",
+    restored: "Seu código voltou.",
+    looksLikePiece: "Isto parece um trecho de página, mas será analisado como página completa, o que inclui verificações de página.",
+    looksLikePage: "Isto parece uma página completa, mas será analisado como trecho, o que deixa de fora as verificações de página.",
+    switchToPiece: "Analisar como trecho de página",
+    switchToPage: "Analisar como página completa",
+    backToProblem: (n: number) => (n > 0 ? `Voltar ao problema ${n}` : "Voltar ao resultado"),
   },
 
   status: {
     running: "Analisando…",
-    failed: (message: string) => `A análise falhou: ${message}`,
+    failed: "Não foi possível fazer a análise. Tente de novo ou recarregue a página.",
+    loadFailed: "Não foi possível carregar o mecanismo de verificação. Confira sua conexão e recarregue a página.",
+    engineFailed: "A verificação automática parou com um erro. Tente de novo, ou tente um trecho menor de código.",
+    technicalDetails: "Detalhes técnicos",
+    stale: "Seu código mudou desde esta análise. Verifique de novo para atualizar o resultado.",
+    newCode:
+      "Este código é diferente do que você analisou primeiro, então uma nova comparação começou. Edite e verifique de novo para ver o antes e depois.",
     timeout: "A análise demorou demais e foi interrompida. Tente um trecho menor de código.",
     tooLarge: "O código é maior que o limite.",
     done: (violations: number, elements: number) =>
       violations === 0
-        ? "Pronto. O axe-core não encontrou violações."
-        : `Pronto. ${plural(violations, "problema encontrado", "problemas encontrados")} em ${plural(elements, "elemento", "elementos")}.`,
+        ? "Pronto. A verificação automática não encontrou problemas."
+        : `Pronto. ${plural(violations, "problema encontrado", "problemas encontrados")} em ${plural(elements, "lugar", "lugares")} da página.`,
   },
 
   summary: {
     heading: "Resultado",
-    none: "O axe-core não encontrou violações.",
+    none: "A verificação automática não encontrou problemas.",
     count: (violations: number, elements: number) =>
-      `${plural(violations, "problema", "problemas")} em ${plural(elements, "elemento", "elementos")}`,
+      `${plural(violations, "problema", "problemas")} em ${plural(elements, "lugar", "lugares")} da página`,
     fixFirst: "O que corrigir primeiro",
     criterion:
-      "Ordem: gravidade × número de elementos afetados. A gravidade vem do axe-core: crítica 4, séria 3, moderada 2, leve 1.",
+      "Ordem: gravidade × número de elementos afetados, então os mais graves e mais espalhados vêm primeiro. A gravidade vem do axe-core: impede o uso 4, dificulta muito 3, dificulta 2, incomoda pouco 1.",
     engine: (version: string, ms: number) => `axe-core ${version} · ${ms} ms`,
   },
 
   issue: {
     rankedTitle: (n: number, title: string) => `${n}. ${title}`,
     startHere: "Comece por aqui",
-    elements: (n: number) => plural(n, "elemento", "elementos"),
+    elements: (n: number) => `em ${plural(n, "lugar", "lugares")}`,
     score: (weight: number, count: number, score: number) => `Prioridade ${score} = gravidade ${weight} × ${count}`,
-    bestPractice: "Boa prática (recomendada pelo axe-core, não é requisito da WCAG)",
+    priority: "Posição na lista",
+    bestPractice: "Prática recomendada, não exigida pela norma de acessibilidade (WCAG)",
+    expandAll: "Mostrar todos os detalhes técnicos",
+    collapseAll: "Esconder todos os detalhes técnicos",
     who: "Quem é afetado",
     impact: "O que acontece",
     noExplanation: "Ainda não há uma explicação em linguagem simples para este problema. É assim que o axe-core o descreve:",
     details: "Detalhes técnicos e como corrigir",
     rule: "Regra do axe-core",
     howToFix: "Como corrigir",
-    before: "Antes",
-    after: "Depois",
+    before: "Exemplo com o problema",
+    after: "Exemplo corrigido",
     affected: "Elementos afetados",
     selector: "Seletor",
     axeSays: "O que o axe-core encontrou",
@@ -309,23 +361,37 @@ const ptBR: Messages = {
   },
 
   severity: {
-    critical: "Impede algumas pessoas",
-    serious: "Barreira séria",
-    moderate: "Dificulta o uso",
-    minor: "Problema leve",
+    critical: "Impede o uso",
+    serious: "Dificulta muito",
+    moderate: "Dificulta",
+    minor: "Incomoda pouco",
     unknown: "Gravidade não informada",
   },
 
   review: {
     heading: "Precisa de revisão humana",
     intro:
-      "O axe-core não conseguiu decidir estes itens sozinho, por exemplo texto sobre imagem ou degradê. Confira manualmente; eles não entram na contagem de problemas.",
+      "A verificação automática não conseguiu decidir estes itens sozinha, por exemplo texto sobre imagem ou degradê. Olhe cada lugar e julgue você mesmo. Eles não entram na contagem de problemas.",
     none: "Nada precisa de revisão manual.",
+    places: "Lugares para conferir",
   },
 
   notEvaluated: {
     heading: "Não avaliado",
     intro: "Estas verificações não rodaram, então a ausência delas no resultado não diz nada.",
+    ruleNames: {
+      "document-title": "Título da página",
+      "html-has-lang": "Idioma da página",
+      "html-lang-valid": "Código de idioma válido",
+      "html-xml-lang-mismatch": "Atributos de idioma coerentes",
+      "landmark-one-main": "Área principal da página",
+      region: "Conteúdo dentro de áreas da página",
+      "page-has-heading-one": "Título principal",
+      bypass: "Atalho para pular conteúdo repetido",
+      "meta-viewport": "Zoom permitido no celular",
+      "meta-viewport-large": "Zoom suficiente no celular",
+      "meta-refresh": "Atualização ou redirecionamento automático",
+    },
     reasons: {
       "page-level-rule": "Só vale para uma página completa. Escolha “Uma página completa” para incluí-la.",
       "removed-for-safety": "O código que ela verifica foi removido por segurança antes da análise.",
@@ -363,12 +429,12 @@ const ptBR: Messages = {
 
   compare: {
     heading: "Antes e depois",
-    intro: "Comparado com a sua primeira análise deste código.",
+    intro: (time: string) => `Comparado com a sua primeira análise deste código, às ${time}.`,
     resolved: "Resolvidos",
     remaining: "Ainda presentes",
     new: "Novos",
-    elements: (before: number, after: number) => `Elementos afetados: ${before} antes, ${after} agora`,
-    elementsLabel: "Elementos afetados",
+    elements: (before: number, after: number) => `Lugares afetados: ${before} antes, ${after} agora`,
+    elementsLabel: "Lugares afetados",
     before: "Antes",
     now: "Agora",
     modeChanged:
@@ -376,9 +442,9 @@ const ptBR: Messages = {
     nothingYet: "Edite o código e escolha “Verificar de novo” para comparar.",
     changes: {
       resolved: "corrigido",
-      improved: "menos elementos",
+      improved: "menos lugares",
       unchanged: "sem mudança",
-      worse: "mais elementos",
+      worse: "mais lugares",
       new: "novo",
     },
     counts: (before: number, after: number) => `${before} → ${after}`,

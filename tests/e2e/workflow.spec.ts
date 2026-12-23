@@ -71,7 +71,7 @@ test("compares before and after: resolved, still there and new", async ({ page }
   await expect(page.getByTestId("remaining-count")).toHaveText(String(before.length - 1));
 
   // Starting over makes the latest result the new baseline.
-  await page.getByRole("button", { name: "Use this result as the new starting point" }).click();
+  await page.getByRole("button", { name: "Compare future checks with this one" }).click();
   await expect(page.getByTestId("comparison")).toHaveCount(0);
 });
 
@@ -160,4 +160,112 @@ test("unknown URLs get a 404 page with links to both languages", async ({ page }
   const response = await page.goto("/does-not-exist");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("link", { name: "Go to Plainfix" })).toBeVisible();
+});
+
+test("pasting different code starts a new comparison instead of reporting everything as new", async ({ page }) => {
+  await loadAndAnalyse(page, "study-form-after");
+  await page.getByLabel("HTML", { exact: true }).fill('<img src="data:,">\n<p>My own component</p>');
+  // The example name and summary no longer describe what is in the field.
+  await expect(page.getByLabel("Load an example")).toHaveValue("");
+  await expect(page.getByTestId("example-summary")).toHaveCount(0);
+  await page.getByRole("button", { name: "Check again" }).click();
+  await waitForAnalysis(page);
+  await expect(page.getByTestId("comparison")).toHaveCount(0);
+  await expect(page.getByTestId("new-code")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Results", level: 2 })).toBeFocused();
+});
+
+test("says when the result no longer matches the code", async ({ page }) => {
+  await loadAndAnalyse(page, "product-card");
+  await expect(page.getByTestId("stale")).toHaveCount(0);
+  const field = page.getByLabel("HTML", { exact: true });
+  await field.fill((await field.inputValue()) + "\n<p>edit</p>");
+  await expect(page.getByTestId("stale")).toBeVisible();
+});
+
+test("changing the mode keeps the before and after and notes the change", async ({ page }) => {
+  await loadAndAnalyse(page, "signup-form");
+  await page.getByLabel("A complete page").check();
+  await expect(page.getByTestId("results")).toBeVisible();
+  await page.getByRole("button", { name: "Check again" }).click();
+  await waitForAnalysis(page);
+  await expect(page.getByTestId("comparison")).toContainText("The type of code");
+});
+
+test("suggests the right mode when the code does not match it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("A complete page").check();
+  await page.getByLabel("HTML", { exact: true }).fill("<nav><a href='/'>Home</a></nav>");
+  const hint = page.getByTestId("mode-mismatch");
+  await expect(hint).toContainText("looks like a piece of a page");
+  await hint.getByRole("button", { name: "Analyse as a piece of a page" }).click();
+  await expect(page.getByLabel("A piece of a page")).toBeChecked();
+  await expect(hint).toHaveCount(0);
+});
+
+test("loading an example over your own code can be undone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("HTML", { exact: true }).fill("<p>My own code</p>");
+  await page.getByLabel("Load an example").selectOption("navigation-menu");
+  await page.getByRole("button", { name: "Restore your code" }).click();
+  await expect(page.getByLabel("HTML", { exact: true })).toHaveValue("<p>My own code</p>");
+  await expect(page.getByLabel("HTML", { exact: true })).toBeFocused();
+});
+
+test("explains instead of silently refusing to analyse empty code", async ({ page }) => {
+  await page.goto("/");
+  const analyse = page.getByRole("button", { name: "Analyse" });
+  await expect(analyse).toHaveAttribute("aria-disabled", "true");
+  // Still focusable and operable (Playwright will not click aria-disabled, so use the keyboard).
+  await analyse.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("status")).toContainText("Paste some HTML first");
+  await expect(page.getByLabel("HTML", { exact: true })).toBeFocused();
+});
+
+test("Ctrl+Enter analyses from the code field", async ({ page }) => {
+  await page.goto("/");
+  const field = page.getByLabel("HTML", { exact: true });
+  await field.fill('<img src="data:,">');
+  await field.press("Control+Enter");
+  await waitForAnalysis(page);
+  await expect(page.getByTestId("results")).toBeVisible();
+});
+
+test("after Find in code, a link leads back to the problem", async ({ page }) => {
+  await loadAndAnalyse(page, "product-card");
+  const card = page.locator('li[data-rule-id="image-alt"]');
+  await card.getByText("Technical details and how to fix").click();
+  await card.getByRole("button", { name: "Find in code" }).click();
+  await page.getByTestId("back-to-problem").click();
+  await expect(card.getByRole("button", { name: "Find in code" })).toBeFocused();
+});
+
+test("one button opens every technical section", async ({ page }) => {
+  await loadAndAnalyse(page, "product-card");
+  await page.getByTestId("toggle-all").click();
+  const closed = await page.getByTestId("violations").locator("details:not([open])").count();
+  expect(closed).toBe(0);
+});
+
+test("the before and after survives a language switch", async ({ page }) => {
+  await loadAndAnalyse(page, "product-card");
+  const field = page.getByLabel("HTML", { exact: true });
+  await field.fill((await field.inputValue()).replace(/<img(?![^>]*alt=)/, '<img alt="Mug"'));
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByTestId("comparison")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Ver em português" }).click();
+  await expect(page.getByTestId("comparison")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("resolved-count")).toHaveText("1");
+});
+
+test.describe("on a common laptop screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test("the main button stays visible while reading the results", async ({ page }) => {
+    await loadAndAnalyse(page, "full-page");
+    for (const y of [0, 600, 1500]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await expect(page.getByRole("button", { name: "Check again" })).toBeInViewport();
+    }
+  });
 });

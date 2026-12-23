@@ -13,8 +13,9 @@ export async function watchForEscapes(page: Page) {
   // Route handlers only see requests that actually go to the network.
   // Requests the CSP blocks never get here (Chromium reports them as
   // "requestfailed: csp"), so anything recorded here is a real leak.
+  const siteHost = new URL(process.env.PLAINFIX_BASE_URL ?? "http://localhost").hostname;
   await page.context().route(
-    (url) => url.hostname !== "localhost" && url.protocol !== "data:" && url.protocol !== "blob:",
+    (url) => url.hostname !== siteHost && url.protocol !== "data:" && url.protocol !== "blob:",
     async (route) => {
       externalRequests.push(route.request().url());
       await route.abort();
@@ -58,5 +59,5 @@ export async function ruleIds(page: Page, testId: "violations" | "needs-review")
 
 /** Waits until the current analysis finishes (successfully or not). */
 export async function waitForAnalysis(page: Page) {
-  await expect(page.getByTestId("status")).toContainText(/Done\.|failed|too long/, { timeout: 30_000 });
+  await expect(page.getByTestId("status")).toContainText(/Done\.|couldn't|stopped|too long/, { timeout: 30_000 });
 }

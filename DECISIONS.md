@@ -71,6 +71,14 @@ The plain-language text is written by hand in English and Portuguese for 26 comm
 
 The first analysis of a piece of code is the baseline; every later "Check again" is compared with it. Problems are matched by axe-core rule, not by element: element selectors change as soon as the code is edited (one wrapper shifts every position-based selector), so element matching would report fixed problems as new. Each rule is shown as resolved, still there (with element counts before → after) or new. Loading an example, changing the mode or choosing "use this result as the new starting point" resets the baseline.
 
+## Comparing only the same code
+
+The before and after is only meaningful when the same code is being fixed. If someone analyses an example and then pastes their own component, comparing the two would report every problem in their code as "new". So before comparing, Plainfix checks how much of the first version survives: if fewer than half of its non-empty lines (ignoring indentation) are still there, the new analysis starts a fresh comparison and says so. Fixing problems changes a few lines; replacing the code changes almost all of them. The rule is simple enough to explain in one sentence, which matters more here than catching every edge case. The comparison also shows when the first analysis ran, and the result says when the code has changed since it was produced.
+
+## Severity in plain words
+
+axe-core's four levels are shown as a scale with one grammatical form and an obvious order: "Blocks people", "Makes it very hard", "Makes it harder", "Minor annoyance" (in Portuguese: "Impede o uso", "Dificulta muito", "Dificulta", "Incomoda pouco"). The earlier labels mixed forms, and "Blocks some people" read milder than "Serious barrier" to people outside the field. The priority calculation (severity × affected elements) stays visible: the rule is explained once above the list, and each problem shows its own calculation in the technical layer, so the first layer has no arithmetic.
+
 ## Languages and axe-core
 
 axe-core always runs in English. Its translations are templates compiled with `eval`, which the sandbox's CSP forbids, and allowing `unsafe-eval` there would weaken the main security barrier. Instead, the interface shows rule names and descriptions from axe-core's Portuguese locale file (plain text, nothing evaluated). axe-core's per-element technical message stays in English and is labelled as such.
@@ -92,6 +100,10 @@ The result can be copied as Markdown (for an issue, a pull request or a chat) or
 ## Accessibility of Plainfix itself
 
 The target is WCAG 2.1 AA. The end-to-end tests run axe-core on Plainfix's own interface in both themes and both languages, before and after an analysis with every technical section open, and also check keyboard operation, visible focus, the skip link, reduced motion and the absence of sideways scrolling on a phone. Like the analyses Plainfix runs, these checks are a floor: keyboard and screen reader passes are also done by hand.
+
+## Testing with people: postponed
+
+The plan included a short moderated test with 2–3 people, at least one of them not a programmer. It has been postponed: for now the interface was reviewed against usability heuristics and audited technically instead, which catches clarity and quality problems but is not a substitute for watching real people use it. The test script is ready in `docs/usability-test.md`. No user test results exist yet, and none are claimed.
 
 ## Out of scope for now
 

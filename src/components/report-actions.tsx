@@ -13,7 +13,15 @@ import { CopyIcon, PrintIcon } from "./icons";
  * no link stored anywhere. The copied text and the printout both carry the
  * limits notice.
  */
-export function ReportActions({ result, comparison }: { result: AnalysisResult; comparison: Comparison | null }) {
+export function ReportActions({
+  result,
+  comparison,
+  comparisonTime,
+}: {
+  result: AnalysisResult;
+  comparison: Comparison | null;
+  comparisonTime?: string;
+}) {
   const { t, locale } = useLocale();
   const ruleTexts = useRuleTexts();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -22,7 +30,7 @@ export function ReportActions({ result, comparison }: { result: AnalysisResult; 
 
   function markdown() {
     const date = new Date().toLocaleDateString(locale, { dateStyle: "long" });
-    return buildMarkdownReport({ result, comparison, locale, date, ruleTexts });
+    return buildMarkdownReport({ result, comparison, locale, date, ruleTexts, comparisonTime });
   }
 
   async function copy() {
@@ -41,21 +49,18 @@ export function ReportActions({ result, comparison }: { result: AnalysisResult; 
   }
 
   return (
-    <section aria-labelledby="share-heading" className="no-print -mb-6 flex flex-col gap-2" data-testid="report-actions">
-      <h2 id="share-heading" className="sr-only">
-        {t.report.actions}
-      </h2>
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className="btn-secondary btn-small" onClick={() => void copy()}>
+    <div className="no-print mt-3 flex flex-col gap-1" data-testid="report-actions">
+      <div role="group" aria-label={t.report.actions} className="flex flex-wrap gap-x-5">
+        <button type="button" className="btn-text" onClick={() => void copy()}>
           <CopyIcon />
           {t.report.copy}
         </button>
-        <button type="button" className="btn-secondary btn-small" onClick={() => window.print()}>
+        <button type="button" className="btn-text" onClick={() => window.print()}>
           <PrintIcon />
           {t.report.print}
         </button>
       </div>
-      <p role="status" className="min-h-5 text-sm text-muted" data-testid="copy-status">
+      <p role="status" className="text-sm text-muted empty:sr-only" data-testid="copy-status">
         {copyState === "copied" ? t.report.copied : copyState === "failed" ? t.report.copyFailed : ""}
       </p>
       {fallbackText && (
@@ -73,6 +78,6 @@ export function ReportActions({ result, comparison }: { result: AnalysisResult; 
           />
         </div>
       )}
-    </section>
+    </div>
   );
 }

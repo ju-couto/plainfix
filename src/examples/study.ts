@@ -49,8 +49,8 @@ const formWithoutGoodPractices: Example = {
   mode: "page",
   origin: "study",
   title: {
-    en: "Study: multi-step form without good practices",
-    "pt-BR": "Estudo: formulário multietapas sem boas práticas",
+    en: "Multi-step form without good practices",
+    "pt-BR": "Formulário multietapas sem boas práticas",
   },
   summary: {
     en: "The version of the thesis form built without accessibility practices. In the study, axe-core found problems in four categories: contrast, text alternatives, labels and landmarks.",
@@ -222,8 +222,8 @@ const accessibleForm: Example = {
   mode: "page",
   origin: "study",
   title: {
-    en: "Study: accessible multi-step form",
-    "pt-BR": "Estudo: formulário multietapas acessível",
+    en: "Accessible multi-step form",
+    "pt-BR": "Formulário multietapas acessível",
   },
   summary: {
     en: "The version of the thesis form built with accessibility practices: labels, landmarks, headings, real buttons and sufficient contrast. In the study, axe-core found no violations.",

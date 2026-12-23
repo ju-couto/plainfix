@@ -32,9 +32,11 @@ export interface ReportInput {
   /** Already formatted for the reader's locale. */
   date: string;
   ruleTexts: RuleTexts | null;
+  /** When the first analysis of the comparison ran, already formatted. */
+  comparisonTime?: string;
 }
 
-export function buildMarkdownReport({ result, comparison, locale, date, ruleTexts }: ReportInput): string {
+export function buildMarkdownReport({ result, comparison, locale, date, ruleTexts, comparisonTime }: ReportInput): string {
   const t = messages[locale];
   const lines: string[] = [];
   const title = (ruleId: string, fallback: string) => escapeText(getExplanation(ruleId, locale)?.title ?? fallback);
@@ -47,7 +49,7 @@ export function buildMarkdownReport({ result, comparison, locale, date, ruleText
 
   if (comparison) {
     lines.push(`## ${t.compare.heading}`, "");
-    lines.push(t.compare.intro, "");
+    if (comparisonTime) lines.push(t.compare.intro(comparisonTime), "");
     lines.push(t.compare.elements(comparison.elementsBefore, comparison.elementsAfter), "");
     if (comparison.modeChanged) lines.push(`**${t.compare.modeChanged}**`, "");
     const group = (name: string, rules: RuleComparison[]) => {
@@ -106,7 +108,7 @@ export function buildMarkdownReport({ result, comparison, locale, date, ruleText
   } else {
     lines.push(t.review.intro, "");
     for (const r of result.needsReview) {
-      lines.push(`- ${escapeText(help(r))} (${t.issue.elements(r.nodeCount)}, ${inlineCode(r.id)})`);
+      lines.push(`- ${title(r.id, help(r))} (${t.issue.elements(r.nodeCount)}, ${inlineCode(r.id)})`);
     }
     lines.push("");
   }
@@ -114,7 +116,12 @@ export function buildMarkdownReport({ result, comparison, locale, date, ruleText
   if (result.notEvaluated.length > 0) {
     lines.push(`## ${t.notEvaluated.heading}`, "", t.notEvaluated.intro, "");
     for (const reason of ["page-level-rule", "removed-for-safety"] as const) {
-      const ids = result.notEvaluated.filter((n) => n.reason === reason).map((n) => inlineCode(n.ruleId));
+      const ids = result.notEvaluated
+        .filter((n) => n.reason === reason)
+        .map((n) => {
+          const name = t.notEvaluated.ruleNames[n.ruleId];
+          return name ? `${escapeText(name)} (${inlineCode(n.ruleId)})` : inlineCode(n.ruleId);
+        });
       if (ids.length) lines.push(`- ${t.notEvaluated.reasons[reason]} ${ids.join(", ")}`);
     }
     lines.push("");

@@ -1,21 +1,37 @@
 "use client";
 
-import type { Ref } from "react";
+import { useRef, useState, type Ref } from "react";
+import { getExplanation } from "@/content/explanations";
 import { useLocale } from "@/i18n/locale-context";
 import { useRuleTexts } from "@/i18n/use-rule-texts";
 import { translateRule } from "@/lib/analysis/axe-locale";
-import type { AnalysisResult } from "@/lib/analysis/types";
+import type { AnalysisResult, RuleResult } from "@/lib/analysis/types";
+import type { Comparison } from "@/lib/summary/compare";
 import { prioritise, totalElements } from "@/lib/summary/priority";
 import { CheckIcon, InfoIcon } from "./icons";
-import { IssueCard } from "./issue-card";
+import { AffectedElements, IssueCard } from "./issue-card";
+import { ReportActions } from "./report-actions";
+
+/** Where "Find in code" was pressed, so the person can jump back after editing. */
+export interface LocateOrigin {
+  /** Position of the problem in the list; 0 for items that need a human check. */
+  rank: number;
+  button: HTMLButtonElement;
+}
+
+export type LocateFn = (elementHtml: string, origin: LocateOrigin) => boolean;
 
 export function Results({
   result,
+  comparison,
+  comparisonTime,
   onLocate,
   headingRef,
 }: {
   result: AnalysisResult;
-  onLocate: (elementHtml: string) => boolean;
+  comparison: Comparison | null;
+  comparisonTime?: string;
+  onLocate: LocateFn;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const { t } = useLocale();
@@ -23,6 +39,14 @@ export function Results({
   const ranked = prioritise(result.violations.map((r) => translateRule(r, texts)));
   const needsReview = result.needsReview.map((r) => translateRule(r, texts));
   const elements = totalElements(result.violations);
+  const list = useRef<HTMLOListElement>(null);
+  const [allOpen, setAllOpen] = useState(false);
+
+  function toggleAll() {
+    const next = !allOpen;
+    list.current?.querySelectorAll("details").forEach((d) => (d.open = next));
+    setAllOpen(next);
+  }
 
   return (
     <section aria-labelledby="results-heading" className="flex flex-col gap-10" data-testid="results">
@@ -31,7 +55,7 @@ export function Results({
           {t.summary.heading}
         </h2>
         <p
-          className={`mt-2 flex items-center gap-2 text-2xl font-semibold ${ranked.length === 0 ? "text-good" : ""}`}
+          className={`mt-2 flex items-center gap-2 text-2xl font-semibold text-balance ${ranked.length === 0 ? "text-good" : ""}`}
           data-testid="results-count"
         >
           {ranked.length === 0 && <CheckIcon className="shrink-0" />}
@@ -44,17 +68,29 @@ export function Results({
         <p className="mt-2 text-sm text-muted">
           {t.report.mode[result.mode]} · {t.summary.engine(result.engineVersion, result.durationMs)}
         </p>
+        <ReportActions result={result} comparison={comparison} comparisonTime={comparisonTime} />
       </div>
 
       {ranked.length > 0 && (
         <section aria-labelledby="fix-first-heading" data-testid="violations">
-          <h3 id="fix-first-heading" className="text-lg font-semibold">
-            {t.summary.fixFirst}
-          </h3>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h3 id="fix-first-heading" className="text-lg font-semibold">
+              {t.summary.fixFirst}
+            </h3>
+            <button
+              type="button"
+              className="btn-text no-print"
+              aria-expanded={allOpen}
+              onClick={toggleAll}
+              data-testid="toggle-all"
+            >
+              {allOpen ? t.issue.collapseAll : t.issue.expandAll}
+            </button>
+          </div>
           <p className="mt-1 text-sm text-muted" data-testid="criterion">
             {t.summary.criterion}
           </p>
-          <ol className="mt-4">
+          <ol className="mt-4" ref={list}>
             {ranked.map((item) => (
               <IssueCard key={item.rule.id} item={item} onLocate={onLocate} />
             ))}
@@ -71,11 +107,9 @@ export function Results({
         ) : (
           <>
             <p className="mt-1 text-muted">{t.review.intro}</p>
-            <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
+            <ul className="mt-4 flex flex-col gap-5">
               {needsReview.map((r) => (
-                <li key={r.id} data-rule-id={r.id}>
-                  {r.help} <span className="text-sm text-muted">({t.issue.elements(r.nodeCount)}, <code>{r.id}</code>)</span>
-                </li>
+                <ReviewItem key={r.id} rule={r} onLocate={onLocate} />
               ))}
             </ul>
           </>
@@ -83,7 +117,11 @@ export function Results({
       </section>
 
       {result.notEvaluated.length > 0 && (
-        <section className="border-t border-border pt-6" aria-labelledby="not-evaluated-heading" data-testid="not-evaluated">
+        <section
+          className="border-t border-border pt-6"
+          aria-labelledby="not-evaluated-heading"
+          data-testid="not-evaluated"
+        >
           <h3 id="not-evaluated-heading" className="text-lg font-semibold">
             {t.notEvaluated.heading}
           </h3>
@@ -95,13 +133,20 @@ export function Results({
               return (
                 <div key={reason}>
                   <dt>{t.notEvaluated.reasons[reason]}</dt>
-                  <dd className="mt-0.5 text-sm">
-                    {ids.map((id, i) => (
-                      <span key={id}>
-                        {i > 0 && ", "}
-                        <code>{id}</code>
-                      </span>
-                    ))}
+                  <dd className="mt-1">
+                    <ul className="flex flex-col gap-0.5 text-sm">
+                      {ids.map((id) => (
+                        <li key={id}>
+                          {t.notEvaluated.ruleNames[id] ?? id}
+                          {t.notEvaluated.ruleNames[id] && (
+                            <>
+                              {" "}
+                              <code className="text-muted">{id}</code>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
                   </dd>
                 </div>
               );
@@ -147,5 +192,26 @@ export function Results({
         <span>{t.scriptsNotice}</span>
       </p>
     </section>
+  );
+}
+
+/** A "needs a human check" item: plain title, who it matters to, and where to look. */
+function ReviewItem({ rule, onLocate }: { rule: RuleResult; onLocate: LocateFn }) {
+  const { t, locale } = useLocale();
+  const explanation = getExplanation(rule.id, locale);
+  return (
+    <li data-rule-id={rule.id}>
+      <p className="font-semibold">
+        {explanation?.title ?? rule.help}{" "}
+        <span className="text-sm font-normal text-muted">({t.issue.elements(rule.nodeCount)})</span>
+      </p>
+      {explanation && <p className="mt-0.5 text-sm text-muted">{explanation.who}</p>}
+      <details className="disclosure mt-2">
+        <summary>{t.review.places}</summary>
+        <div className="mt-3">
+          <AffectedElements rule={rule} rank={0} onLocate={onLocate} />
+        </div>
+      </details>
+    </li>
   );
 }

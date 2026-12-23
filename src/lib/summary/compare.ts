@@ -1,4 +1,5 @@
 import type { AnalysisResult, Impact, RuleResult } from "@/lib/analysis/types";
+import { IMPACT_WEIGHT } from "./priority";
 
 /**
  * Before/after comparison between two analyses of the same code.
@@ -70,11 +71,15 @@ export function compareResults(before: AnalysisResult, after: AnalysisResult): C
     added.push({ id, change: "new", help: next.help, impact: next.impact, elementsBefore: 0, elementsAfter: next.nodeCount });
   }
 
+  // Same order as the list of problems: most serious and widespread first.
+  const weight = (r: RuleComparison) => IMPACT_WEIGHT[r.impact ?? "minor"] * Math.max(r.elementsBefore, r.elementsAfter);
+  const byPriority = (a: RuleComparison, b: RuleComparison) => weight(b) - weight(a) || a.id.localeCompare(b.id);
+
   const sum = (rules: RuleResult[]) => rules.reduce((n, r) => n + r.nodeCount, 0);
   return {
-    resolved,
-    remaining,
-    new: added,
+    resolved: resolved.sort(byPriority),
+    remaining: remaining.sort(byPriority),
+    new: added.sort(byPriority),
     elementsBefore: sum(before.violations),
     elementsAfter: sum(after.violations),
     modeChanged: before.mode !== after.mode,

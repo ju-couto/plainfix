@@ -56,10 +56,11 @@ describe("compareResults", () => {
     const after = result([rule("color-contrast", "serious", 2), rule("label", "critical", 2), rule("list", "serious", 3), rule("button-name", "critical", 1)]);
     const c = compareResults(before, after);
     expect(c.resolved.map((r) => r.id)).toEqual(["image-alt"]);
+    // Ordered like the list of problems: severity × the larger element count.
     expect(c.remaining.map((r) => [r.id, r.change])).toEqual([
-      ["color-contrast", "improved"],
-      ["label", "unchanged"],
-      ["list", "worse"],
+      ["color-contrast", "improved"], // 3 × 5
+      ["list", "worse"], // 3 × 3
+      ["label", "unchanged"], // 4 × 2
     ]);
     expect(c.new.map((r) => r.id)).toEqual(["button-name"]);
     expect([c.elementsBefore, c.elementsAfter]).toEqual([9, 8]);
